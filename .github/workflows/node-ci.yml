@@ -13,12 +13,11 @@ defaults:
 jobs:
   build:
     runs-on: ${{ matrix.os }}
+
     strategy:
       fail-fast: false
       matrix:
-        # better-sqlite3 is a native module, so the OS matrix matters here -- it's not just a
-        # question of Node version compatibility, but of prebuilt binary availability per platform.
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-2022, macos-latest]
         node-version: ["20", "22", "24"]
 
     steps:
@@ -29,22 +28,32 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Upgrade node-gyp (Windows)
+      - name: Configure Windows native build
         if: runner.os == 'Windows'
-        # windows-latest ships Visual Studio 18 (2026), which the node-gyp
-        # bundled with Node 20/22 cannot detect ("unknown version undefined").
-        # node-gyp >= 11.2 knows it; installing the latest globally makes npm's
-        # own install scripts for native addons (better-sqlite3) use it.
-        run: npm install -g node-gyp@latest
+        shell: pwsh
+        run: |
+          echo "GYP_MSVS_VERSION=2022" >> $env:GITHUB_ENV
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3 make g++
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --foreground-scripts
 
-      - name: Rebuild native bindings (better-sqlite3)
-        run: npm rebuild better-sqlite3
-        # belt-and-braces: npm ci runs better-sqlite3's install script already;
-        # this step turns a silently-skipped prebuild into a loud failure.
-        continue-on-error: false
+      - name: Rebuild better-sqlite3
+        run: npm rebuild better-sqlite3 --foreground-scripts --verbose
+
+      - name: Verify SQLite native binding
+        run: |
+          node -e "
+            const Database = require('better-sqlite3');
+            const db = new Database(':memory:');
+            console.log('SQLite native binding loaded successfully');
+            db.close();
+          "
 
       - name: Type-check
         run: npm run typecheck
