@@ -93,18 +93,7 @@ jobs:
         working-directory: lytecache-cli-standalone
         env:
           GOWORK: "off"
-        run: |
-          echo "Working directory:"
-          pwd
-
-          echo "Go module:"
-          go env GOMOD
-
-          echo "Go workspace:"
-          go env GOWORK
-
-          echo "Running race tests..."
-          go test -race ./...
+        run: go test -race ./...
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v6
@@ -113,6 +102,7 @@ jobs:
           args: release --clean
           workdir: lytecache-cli-standalone
         env:
+          GOWORK: "off"
           # Creates the GitHub release (and uploads all archives/packages/
           # checksums/winget manifest as assets) on lytecache/lytecache-cli --
           # a different repo than this workflow runs in, so it must be this
