@@ -10,6 +10,7 @@ version = "0.2.0"
 
 repositories {
     mavenCentral()
+    maven { url = uri("https://repo1.maven.org/maven2/") }
 }
 
 java {
