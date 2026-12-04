@@ -67,6 +67,13 @@ jobs:
         with:
           go-version: "stable"
 
+      - name: Verify standalone checkout
+        run: |
+          pwd
+          ls -la
+          ls -la lytecache-go-standalone
+          test -f lytecache-go-standalone/go.mod
+
       - name: go test -race (sanity check against the standalone repo, not just the monorepo copy)
         working-directory: lytecache-go-standalone
         run: go test -race ./...
