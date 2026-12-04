@@ -74,9 +74,22 @@ jobs:
           ls -la lytecache-go-standalone
           test -f lytecache-go-standalone/go.mod
 
-      - name: go test -race (sanity check against the standalone repo, not just the monorepo copy)
+      - name: Run standalone Go tests
         working-directory: lytecache-go-standalone
-        run: go test -race ./...
+        env:
+          GOWORK: "off"
+        run: |
+          echo "Working directory:"
+          pwd
+
+          echo "Go module:"
+          go env GOMOD
+
+          echo "Go workspace:"
+          go env GOWORK
+
+          echo "Running race tests..."
+          go test -race ./...
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v1
