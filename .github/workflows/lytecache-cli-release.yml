@@ -91,7 +91,20 @@ jobs:
 
       - name: go test -race (sanity check against the standalone repo, with the real dependency)
         working-directory: lytecache-cli-standalone
-        run: go test -race ./...
+        env:
+          GOWORK: "off"
+        run: |
+          echo "Working directory:"
+          pwd
+
+          echo "Go module:"
+          go env GOMOD
+
+          echo "Go workspace:"
+          go env GOWORK
+
+          echo "Running race tests..."
+          go test -race ./...
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v6
