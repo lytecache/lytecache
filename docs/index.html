@@ -160,7 +160,19 @@
          }
          .section h2{ font-size:1.6rem; }
          .section h3{ font-size:1.15rem; margin-top:var(--space-8); }
+         .section h4{ font-size:1rem; margin-top:var(--space-6); }
          .lead{ font-size:1.08rem; color:var(--text-dim); }
+         /* heading anchor links */
+         .section h2[id], .section h3[id], .section h4[id]{ position:relative; }
+         .section h2[id]::before, .section h3[id]::before, .section h4[id]::before{
+           content:"#"; position:absolute; left:-1.5em; top:0; opacity:0;
+           color:var(--accent); font-family:var(--font-display); font-weight:700;
+           transition:opacity .15s ease;
+         }
+         .section h2[id]:hover::before, .section h3[id]:hover::before, .section h4[id]:hover::before,
+         .section h2[id]:focus-within::before, .section h3[id]:focus-within::before, .section h4[id]:focus-within::before{
+           opacity:1;
+         }
          /* ============================= HERO ============================= */
          .hero{
          position:relative; padding:var(--space-16) var(--space-8) var(--space-16);
@@ -380,6 +392,37 @@
          .feature-grid{ grid-template-columns:1fr; }
          .topbar-links a:not(.icon-btn){ display:none; }
          }
+         /* ============================= SEARCH ============================= */
+         .topbar-search{
+         position:relative; flex:0 0 240px; max-width:280px;
+         }
+         .topbar-search input{
+         width:100%; height:32px; padding:0 .9em; font-size:.85rem; font-family:var(--font-body);
+         background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
+         color:var(--text); transition:border-color .12s, box-shadow .12s;
+         }
+         .topbar-search input:focus{
+         outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);
+         }
+         .search-results{
+         position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:1000;
+         background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+         box-shadow:0 8px 24px -8px var(--shadow); overflow:hidden;
+         }
+         .search-result-item{
+         display:block; padding:.6em .9em; color:var(--text); text-decoration:none;
+         border-bottom:1px solid var(--border); font-size:.9rem;
+         }
+         .search-result-item:last-child{ border-bottom:none; }
+         .search-result-item:hover,
+         .search-result-item.highlighted{ background:var(--accent-soft); color:var(--accent); text-decoration:none; }
+         .search-result-item .result-section{ font-size:.7rem; color:var(--text-dim); margin-bottom:.2em; text-transform:uppercase; letter-spacing:.06em; font-family:var(--font-display); }
+         .search-result-item .result-title{ font-weight:600; }
+         .search-result-item mark{ background:var(--accent-soft); color:var(--accent); padding:0 .1em; border-radius:2px; }
+         .search-empty{ padding:.8em 1em; color:var(--text-dim); font-size:.85rem; text-align:center; }
+         @media (max-width:960px){
+         .topbar-search{ display:none; }
+         }
       </style>
    </head>
    <body>
@@ -396,6 +439,10 @@
             <a href="#configuration">Config</a>
             <a href="#api-reference">API</a>
          </nav>
+         <div class="topbar-search" role="search" aria-label="Search documentation">
+            <input type="search" id="docSearch" placeholder="Search docs…" aria-label="Search" autocomplete="off">
+            <div id="searchResults" class="search-results" hidden></div>
+         </div>
          <button class="icon-btn" id="themeToggle" aria-label="Toggle color theme">◐</button>
       </header>
       <div class="sidebar-scrim" id="scrim"></div>
@@ -446,9 +493,13 @@
             <section class="hero" aria-label="Introduction">
                <div class="hero-inner">
                   <div class="hero-heading">
-                     <p class="eyebrow">Embedded key-value store</p>
-                     <h1><span class="nobr">Embedded infrastructure </span> <span class="hl nobr">for modern apps.</span></h1>
-                     <p class="lead">Lytecache gives your applications fast, persistent caching and process-safe coordination through a shared SQLite database. It provides Redis-compatible caching primitives, TTLs, atomic counters, eviction and locking without requiring a separate cache server.</p>
+                     <p class="eyebrow">A tiny cache that just works</p>
+                     <h1><span class="nobr">No server. </span> <span class="hl nobr">No config.</span> <span class="nobr">Just a file.</span></h1>
+                     <p class="lead">Lytecache is a cache that lives in a single SQLite file on your machine. No server to run, no config to write, no network to configure. You install it, call <code>set()</code> and <code>get()</code>, and it works — across Python, Java, Node.js, Go, and PHP, all sharing the same file.</p>
+                  </div>
+                  <div class="callout good" style="margin-top:var(--space-6); max-width:500px;">
+                     <p class="eyebrow">TL;DR</p>
+                     <p><strong>Lytecache = Redis features, zero infrastructure.</strong> You get caching, expiring keys, atomic counters, and locks — but instead of a separate server, it's just a SQLite file that lives in your app. Install with <code>pip</code>/<code>npm</code>/<code>go get</code>/Maven/Composer and start caching in 30 seconds.</p>
                   </div>
                   <div class="hero-columns">
                   <div>
@@ -483,13 +534,13 @@
                                  <pre><code data-syntax="bash">pip install lytecache</code></pre>
                               </div>
                               <div class="snippet-pane" data-install-pane="gradle">
-                                 <pre><code data-syntax="groovy">implementation 'io.github.lytecache:lytecache:0.2.0'</code></pre>
+                                 <pre><code data-syntax="groovy">implementation 'io.github.lytecache:lytecache:<span id="docVersion"></span>'</code></pre>
                               </div>
                               <div class="snippet-pane" data-install-pane="maven">
                                  <pre><code data-syntax="xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.lytecache&lt;/groupId&gt;
   &lt;artifactId&gt;lytecache&lt;/artifactId&gt;
-  &lt;version&gt;0.2.0&lt;/version&gt;
+  &lt;version&gt;<span id="docVersion"></span>&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
                               </div>
                               <div class="snippet-pane" data-install-pane="npm">
@@ -561,26 +612,26 @@ $cache->incr("hits");</code></pre>
                <div class="feature-grid">
                   <div class="feature">
                      <h4>Zero config</h4>
-                     <p>The first write creates the file, directories, and schema. No init step.</p>
+                     <p>The first time you write, the file and schema appear automatically. Nothing to set up.</p>
                   </div>
                   <div class="feature">
-                     <h4>One file format</h4>
-                     <p>Every implementation reads and writes the same schema, down to how counters are stored.</p>
+                     <h4>One file, every language</h4>
+                     <p>Python, Java, Node, Go, and PHP all read and write the exact same file format.</p>
                   </div>
                   <div class="feature">
-                     <h4>Atomic under load</h4>
-                     <p>Counters and locks are single SQL statements, correct across threads and processes.</p>
+                     <h4>Safe under pressure</h4>
+                     <p>Counters and locks are single database operations — no race conditions, ever.</p>
                   </div>
                   <div class="feature">
                      <h4>Nothing to run</h4>
-                     <p>WAL-mode SQLite instead of a daemon. Ships inside your process.</p>
+                     <p>No server, no daemon. Just a SQLite file that lives in your process.</p>
                   </div>
                </div>
             </section>
             <section class="section" id="quickstart">
                <p class="eyebrow">Start here</p>
                <h2>Quickstart</h2>
-               <p class="lead">Add the dependency and start calling it. There is no path to configure and no migration to run.</p>
+               <p class="lead">Install, import, and you're caching. No config file, no connection string, no schema migration.</p>
                <div class="snippet lang-group">
                   <div class="snippet-head">
                      <div class="pillrow" role="tablist" aria-label="Language">
@@ -640,8 +691,8 @@ $cache->incr("hits");                   // 1</code></pre>
             </section>
             <section class="section" id="first-cache">
                <p class="eyebrow">Start here</p>
-               <h2>Your first cache</h2>
-               <p class="lead">About ten minutes, one script. You'll cache a slow HTTP call, share the cache between two processes, and look at the result from a shell. The tutorial uses Python. The other four languages work the same way, and every <a href="#api-reference">reference</a> group shows their method names on the toggle.</p>
+               <h2>Your first cache — a 10-minute tutorial</h2>
+               <p class="lead">We'll cache a slow API call, share the cache between two processes, and inspect it from the command line. Uses Python, but the other languages work the same way.</p>
                <ol class="steps">
                   <li>
                      <h4>Install it and store one value</h4>
@@ -772,8 +823,8 @@ $ lytecache get 'http:https://httpbin.org/delay/1'
             <section class="section" id="where-is-my-data">
                <p class="eyebrow">Start here</p>
                <h2>Where is my data?</h2>
-               <p class="lead">Every implementation picks the same default file for the same project. Start a Python script and a Go service from the same directory and they share one cache, with nothing to configure.</p>
-               <pre class="path-example">&lt;platform cache dir&gt;/lytecache/&lt;project-id&gt;.db</pre>
+               <p class="lead">You don't need to know — it just works. But if you're curious, the file lives in your system cache folder, named after your project folder.</p>
+               <pre class="path-example">&lt;your cache folder&gt;/lytecache/&lt;project-id&gt;.db</pre>
                <div class="table-wrap">
                   <table>
                      <thead>
@@ -785,7 +836,7 @@ $ lytecache get 'http:https://httpbin.org/delay/1'
                      <tbody>
                         <tr>
                            <td>Linux</td>
-                           <td><code>$XDG_CACHE_HOME/lytecache/&lt;project-id&gt;.db</code>, or <code>~/.cache/lytecache/&lt;project-id&gt;.db</code></td>
+                           <td><code>~/.cache/lytecache/&lt;project-id&gt;.db</code></td>
                         </tr>
                         <tr>
                            <td>macOS</td>
@@ -798,45 +849,59 @@ $ lytecache get 'http:https://httpbin.org/delay/1'
                      </tbody>
                   </table>
                </div>
-               <p><code>&lt;project-id&gt;</code> is the first 12 hex characters of the SHA-256 hash of your working directory's resolved absolute path. Every implementation derives it the same way, so a Python script and a Java service started from the same directory land on the same file. Nothing is written into your repo. (The <a href="#glossary">glossary</a> explains SHA-256.)</p>
-               <h3>Overriding it</h3>
+               <p><strong>The project ID</strong> is a short hash of your project folder's full path. That's why a Python script and a Go service started from the same folder automatically share the same cache file — no configuration needed.</p>
+               <h3>Want to put it somewhere else?</h3>
                <ul>
-                  <li>Pass an explicit path: <code>LyteCache("/data/cache.db")</code> in Python, <code>.path(Path.of("/data/cache.db"))</code> on the Java builder, <code>new LyteCache({ path: "/data/cache.db" })</code> in Node.js, <code>lytecache.WithPath("/data/cache.db")</code> in Go, <code>new LyteCache(path: "/data/cache.db")</code> in PHP.</li>
-                  <li>Set <code>LYTECACHE_PATH=/data/cache.db</code> in the environment. It overrides the default in every language.</li>
+                  <li><strong>In code:</strong> <code>LyteCache("/my/custom/path.db")</code> (Python), <code>.path(Path.of("/my/path.db"))</code> (Java), <code>new LyteCache({ path: "/my/path.db" })</code> (Node), <code>lytecache.WithPath("/my/path.db")</code> (Go), <code>new LyteCache(path: "/my/path.db")</code> (PHP)</li>
+                  <li><strong>Environment variable:</strong> <code>LYTECACHE_PATH=/my/path.db</code> — works in every language</li>
                </ul>
-               <p>To find out which file a cache is using, ask it: <code>LyteCache.default_path()</code> / <code>cache.path</code> in Python, <code>LyteCache.defaultPath()</code> / <code>cache.path()</code> in Java, <code>LyteCache.defaultPath()</code> / <code>cache.path</code> in Node.js, <code>lytecache.DefaultPath()</code> / <code>cache.Path()</code> in Go, <code>LyteCache::defaultPath()</code> / <code>$cache-&gt;path()</code> in PHP. From a shell, <code>lytecache which</code> prints the path and whether the file exists.</p>
-               <p>Laravel is the one exception. Its cache driver defaults to <code>storage_path('framework/cache/lytecache.db')</code>, because that's where a Laravel app keeps its cache files. Change it with <code>stores.lytecache.path</code> in <code>config/cache.php</code>.</p>
+               <p>To find the current file from code: <code>cache.path</code> (Python/Node/PHP), <code>cache.path()</code> (Java/Go). From the terminal: <code>lytecache which</code>.</p>
+               <p><em>Laravel note:</em> it uses <code>storage_path('framework/cache/lytecache.db')</code> by default. Change with <code>stores.lytecache.path</code> in <code>config/cache.php</code>.</p>
             </section>
             <section class="section" id="when-to-use">
                <p class="eyebrow">Start here</p>
-               <h2>When to use lytecache</h2>
+               <h2>When to use Lytecache (and when not to)</h2>
                <div class="fit-grid">
                   <div class="fit-col">
-                     <h3><span class="fit-mark yes">✓</span> Good fit</h3>
+                     <h3><span class="fit-mark yes">✓</span> Great for</h3>
                      <ul>
-                        <li>Single-node apps (or single-machine, multi-process apps) that want caching, counters, or TTLs with zero infrastructure</li>
+                        <li>Single-machine apps that need caching, counters, or expiring data — no server required</li>
                         <li>Scripts, CLIs, notebooks, small web services, background jobs, test fixtures</li>
-                        <li>A cache that survives process restarts without a separate daemon</li>
-                        <li>Multi-process coordination via the process-safe distributed lock</li>
-                        <li>Mixed-language systems, where Python, Java, Node.js, Go and PHP processes share one cache file</li>
-                        <li>Laravel apps that want <code>Cache::remember()</code> and <code>Cache::lock()</code> without running Redis. Switching the driver is one config line.</li>
+                        <li>Cache that survives restarts (your computer can reboot, data stays)</li>
+                        <li>Coordinating multiple processes on one machine (safe locks, atomic counters)</li>
+                        <li>Teams using multiple languages (Python, Java, Node, Go, PHP) sharing one cache</li>
+                        <li>Laravel apps wanting <code>Cache::remember()</code> and <code>Cache::lock()</code> without Redis</li>
                      </ul>
                   </div>
                   <div class="fit-col">
-                     <h3><span class="fit-mark no">✕</span> Not a good fit</h3>
+                     <h3><span class="fit-mark no">✕</span> Not the right tool</h3>
                      <ul>
-                        <li>A cache shared live across several servers. SQLite is a local file, not a network service, so use Redis or Memcached.</li>
-                        <li>Heavy write traffic from many processes. SQLite allows one writer at a time, so writes queue up and become the bottleneck.</li>
-                        <li>Pub/sub across machines, streams with consumer groups, sorted sets, or other Redis data structures beyond key-value, counters and hashes. (Events between processes on one host do work; see <a href="#api-events">Local events</a>.)</li>
-                        <li>Complex queries over cached data. Use a real database.</li>
+                        <li>Multiple servers sharing one cache — use Redis or Memcached instead</li>
+                        <li>Very heavy write traffic from many processes — writes queue up (SQLite allows one writer at a time)</li>
+                        <li>Pub/sub across machines, streams, sorted sets — use Redis</li>
+                        <li>Complex queries over cached data — use a real database</li>
                      </ul>
                   </div>
                </div>
             </section>
             <section class="section" id="recipes">
                <p class="eyebrow">Guides</p>
-               <h2>Recipes</h2>
-               <p class="lead">Task-first answers to the things people actually build with lytecache. Each recipe says when to use it, shows it in all five languages, and ends with the catch.</p>
+               <h2>Recipes — common patterns</h2>
+               <p class="lead">Copy-paste solutions for the most common tasks. Each shows all five languages and ends with a "catch" (what to watch out for).</p>
+
+               <div class="callout" style="margin-bottom:var(--space-8);">
+                  <p class="eyebrow">Quick guide</p>
+                  <ul style="margin:0; padding-left:1.2em;">
+                     <li><strong>Cache an API response</strong> → <a href="#recipe-api">memoize</a> — one decorator, done</li>
+                     <li><strong>Prevent thundering herd</strong> → <a href="#recipe-stampede">lock + double-check</a></li>
+                     <li><strong>Survive upstream outages</strong> → <a href="#recipe-stale">stale fallback</a></li>
+                     <li><strong>Rate limit users</strong> → <a href="#recipe-rate-limit">atomic counter</a></li>
+                     <li><strong>Idempotent payments</strong> → <a href="#recipe-idempotency">add (NX)</a></li>
+                     <li><strong>Coordinate processes</strong> → <a href="#recipe-lock">lock / run-once</a></li>
+                     <li><strong>Invalidate on write</strong> → <a href="#recipe-invalidate">delete after commit</a></li>
+                     <li><strong>Notify other processes</strong> → <a href="#recipe-notify">events</a></li>
+                  </ul>
+               </div>
                <div class="api-group" id="recipe-api">
                   <h3>Cache an API or HTTP response</h3>
                   <p>Use read-through caching when an upstream answer is slow, rate-limited or billed per call, and a slightly old answer is acceptable. <code>memoize</code> checks the cache, calls your function on a miss, and stores what it returns.</p>
@@ -2042,6 +2107,11 @@ $cache->flush();                  // delete EVERYTHING in the current namespace<
                <p class="eyebrow">Reference</p>
                <h2>Configuration</h2>
                <p class="lead">Every option has a sane default; nothing here is required to get started.</p>
+
+               <div class="callout good" style="margin-bottom:var(--space-8);">
+                  <p class="eyebrow">TL;DR</p>
+                  <p><strong>You probably don't need to change anything.</strong> The defaults work for most apps. Only tweak if you need: a custom file location, size limits, or a different eviction policy.</p>
+               </div>
                <div class="snippet lang-group">
                   <div class="snippet-head">
                      <div class="pillrow" role="tablist" aria-label="Language">
@@ -2126,6 +2196,62 @@ $cache->flush();                  // delete EVERYTHING in the current namespace<
                <p class="eyebrow">Reference</p>
                <h2>Method reference</h2>
                <p class="lead">Grouped by what you're trying to do. Every group shows all five languages. Pick one on the toggle and the whole page follows.</p>
+
+               <div class="callout good" style="margin-bottom:var(--space-8);">
+                  <p class="eyebrow">TL;DR</p>
+                  <p><strong>The cheatsheet below</strong> has every method in one table — perfect if you know what you want and just need the syntax. <strong>The sections below</strong> have full examples with context. Pick whichever matches how you work.</p>
+               </div>
+
+               <h3>Cheatsheet: all methods × 5 languages</h3>
+               <p>Quick cross-language lookup. Method names are the primary Python/Node.js/Go/CLI form; Java uses camelCase, PHP uses snake_case with type hints.</p>
+               <div class="table-wrap">
+                  <table>
+                     <thead>
+                        <tr>
+                           <th>Category</th>
+                           <th>Operation</th>
+                           <th>Python</th>
+                           <th>Java</th>
+                           <th>Node.js</th>
+                           <th>Go</th>
+                           <th>PHP</th>
+                        </tr>
+                     </thead>
+                     <tbody>
+                        <tr><td rowspan="6"><strong>Basics</strong></td><td>Set (with TTL)</td><td><code>set(k, v, ttl=300)</code></td><td><code>set(k, v, Duration)</code></td><td><code>set(k, v, {ttl: 300})</code></td><td><code>Set(k, v, TTL(…))</code></td><td><code>set(k, v, ttl: 300)</code></td></tr>
+                        <tr><td>Get</td><td><code>get(k)</code></td><td><code>getString(k)</code></td><td><code>get(k)</code></td><td><code>Get(k, &amp;v)</code></td><td><code>get(k)</code></td></tr>
+                        <tr><td>Get with default</td><td><code>get(k, "default")</code></td><td><code>getOrDefault(k, d)</code></td><td><code>get(k, "default")</code></td><td><code>GetOrDefault(k, d)</code></td><td><code>get(k, "default")</code></td></tr>
+                        <tr><td>Delete</td><td><code>delete(k1, k2…)</code></td><td><code>delete(k1, k2…)</code></td><td><code>delete(k1, k2…)</code></td><td><code>Delete(k1, k2…)</code></td><td><code>delete(k1, k2…)</code></td></tr>
+                        <tr><td>Exists</td><td><code>exists(k)</code></td><td><code>exists(k)</code></td><td><code>exists(k)</code></td><td><code>Exists(k)</code></td><td><code>has(k)</code></td></tr>
+                        <tr><td>Flush namespace</td><td><code>flush()</code></td><td><code>flush()</code></td><td><code>flush()</code></td><td><code>Flush()</code></td><td><code>flush()</code></td></tr>
+                        <tr><td rowspan="3"><strong>Atomic counters</strong></td><td>Increment</td><td><code>incr(k)</code> / <code>incr(k, 5)</code></td><td><code>incr(k)</code> / <code>incr(k, 5)</code></td><td><code>incr(k)</code> / <code>incr(k, 5)</code></td><td><code>Incr(k, 1)</code> / <code>Incr(k, 5)</code></td><td><code>incr(k)</code> / <code>incr(k, 5)</code></td></tr>
+                        <tr><td>Decrement</td><td><code>decr(k)</code></td><td><code>decr(k)</code></td><td><code>decr(k)</code></td><td><code>Decr(k, 1)</code></td><td><code>decr(k)</code></td></tr>
+                        <tr><td>Float increment</td><td><code>incr_float(k, 0.5)</code></td><td><code>incrDouble(k, 0.5)</code></td><td><code>incrFloat(k, 0.5)</code></td><td><code>IncrFloat(k, 0.5)</code></td><td><code>incrFloat(k, 0.5)</code></td></tr>
+                        <tr><td rowspan="5"><strong>Atomic set ops</strong></td><td>Add (NX)</td><td><code>add(k, v, ttl)</code></td><td><code>add(k, v, ttl)</code></td><td><code>add(k, v, {ttl})</code></td><td><code>Add(k, v, TTL(…))</code></td><td><code>add(k, v, ttl: 300)</code></td></tr>
+                        <tr><td>Replace (XX)</td><td><code>replace(k, v, ttl)</code></td><td><code>replace(k, v, ttl)</code></td><td><code>replace(k, v, {ttl})</code></td><td><code>Replace(k, v, TTL(…))</code></td><td><code>replace(k, v, ttl: 300)</code></td></tr>
+                        <tr><td>Get-Set (atomic swap)</td><td><code>get_set(k, new)</code></td><td><code>getSet(k, new)</code></td><td><code>getSet(k, new)</code></td><td><code>GetSet(k, new, &amp;old)</code></td><td><code>getSet(k, new)</code></td></tr>
+                        <tr><td>Batch set</td><td><code>set_many({…})</code></td><td><code>setAll(Map.of(…))</code></td><td><code>setMany({…})</code></td><td><code>SetMany(map[…])</code></td><td><code>setMany([…])</code></td></tr>
+                        <tr><td>Batch get</td><td><code>get_many([k1, k2])</code></td><td><code>getAll(List.of(…))</code></td><td><code>getMany([k1, k2])</code></td><td><code>GetMany([k1, k2])</code></td><td><code>getMany([k1, k2])</code></td></tr>
+                        <tr><td rowspan="3"><strong>Hashes (JSON fields)</strong></td><td>HSet</td><td><code>hset(k, field, v)</code></td><td><code>hset(k, field, v)</code></td><td><code>hset(k, field, v)</code></td><td><code>HSet(k, field, v)</code></td><td><code>hset(k, field, v)</code></td></tr>
+                        <tr><td>HIncrBy</td><td><code>hincrby(k, field)</code></td><td><code>hincrBy(k, field, 1)</code></td><td><code>hincrby(k, field)</code></td><td><code>HIncrBy(k, field, 1)</code></td><td><code>hincrBy(k, field)</code></td></tr>
+                        <tr><td>HGet / HGetAll</td><td><code>hget(k, f)</code> / <code>hgetall(k)</code></td><td><code>hgetString(k, f)</code> / <code>hgetAll(k)</code></td><td><code>hget(k, f)</code> / <code>hgetAll(k)</code></td><td><code>HGetString(k, f)</code> / <code>HGetAll(k)</code></td><td><code>hget(k, f)</code> / <code>hgetAll(k)</code></td></tr>
+                        <tr><td rowspan="3"><strong>TTL / Expiry</strong></td><td>Expire / Touch</td><td><code>expire(k, ttl)</code> / <code>touch(k, ttl)</code></td><td><code>expire(k, Dur)</code> / <code>touch(k, Dur)</code></td><td><code>expire(k, ttl)</code> / <code>touch(k, ttl)</code></td><td><code>Expire(k, Dur)</code> / <code>Touch(k, Dur)</code></td><td><code>expire(k, ttl)</code> / <code>touch(k, ttl)</code></td></tr>
+                        <tr><td>Persist (remove TTL)</td><td><code>persist(k)</code></td><td><code>persist(k)</code></td><td><code>persist(k)</code></td><td><code>Persist(k)</code></td><td><code>persist(k)</code></td></tr>
+                        <tr><td>TTL remaining</td><td><code>ttl(k)</code></td><td><code>ttl(k)</code></td><td><code>ttl(k)</code></td><td><code>TTLOf(k)</code></td><td><code>ttl(k)</code></td></tr>
+                        <tr><td rowspan="4"><strong>Locks</strong></td><td>Lock</td><td><code>lock(name, timeout=30)</code></td><td><code>lock(name, Duration)</code></td><td><code>lock(name, {timeoutMs})</code></td><td><code>Lock(name, Dur)</code></td><td><code>lock(name, timeout: 30.0)</code></td></tr>
+                        <tr><td>Add as daily run-once</td><td><code>add("job:date", pid, ttl)</code></td><td><code>add("job:date", pid, Dur)</code></td><td><code>add("job:date", pid, {ttl})</code></td><td><code>Add("job:date", pid, TTL)</code></td><td><code>add("job:date", pid, ttl: 86400)</code></td></tr>
+                        <tr><td>Memoize (read-through)</td><td><code>@cache.memoize(ttl)</code></td><td><code>cache.memoize(k, Dur, fn)</code></td><td><code>cache.memoize(k, ttl, fn)</code></td><td><code>lytecache.Memoize(…)</code></td><td><code>$cache->remember(k, ttl, fn)</code></td></tr>
+                        <tr><td rowspan="3"><strong>Events</strong></td><td>Notify</td><td><code>notify(ch, payload)</code></td><td><code>notify(ch, payload)</code></td><td><code>notify(ch, payload)</code></td><td><code>Notify(ch, payload)</code></td><td><code>notify(ch, payload)</code></td></tr>
+                        <tr><td>Watch</td><td><code>watch("pattern")</code></td><td><code>watch("pattern")</code></td><td><code>watch("pattern")</code></td><td><code>Watch(["pattern"])</code></td><td><code>watch("pattern")</code></td></tr>
+                        <tr><td>Cursor resume</td><td><code>save_cursor/load_cursor</code></td><td><code>saveCursor/loadCursor</code></td><td><code>saveCursor/loadCursor</code></td><td><code>SaveCursor/LoadCursor</code></td><td><code>saveCursor/loadCursor</code></td></tr>
+                        <tr><td rowspan="3"><strong>Scanning / Stats</strong></td><td>Key scan (GLOB)</td><td><code>keys("prefix:*")</code></td><td><code>keys("prefix:*")</code></td><td><code>keys("prefix:*")</code></td><td><code>Keys("prefix:*")</code></td><td><code>keys("prefix:*")</code></td></tr>
+                        <tr><td>Stats</td><td><code>stats()</code></td><td><code>stats()</code></td><td><code>stats()</code></td><td><code>Stats()</code></td><td><code>stats()</code></td></tr>
+                        <tr><td>Vacuum</td><td><code>vacuum()</code></td><td><code>vacuum()</code></td><td><code>vacuum()</code></td><td><code>Vacuum()</code></td><td><code>vacuum()</code></td></tr>
+                        <tr><td>Close</td><td><code>close()</code></td><td><code>close()</code> (try-with-resources)</td><td><code>close()</code> / <code>[Symbol.dispose]()</code></td><td><code>Close()</code></td><td><code>close()</code> (idempotent)</td></tr>
+                     </tbody>
+                  </table>
+               </div>
+
                <div class="api-group" id="api-set-get">
                   <h3>Set &amp; get</h3>
                   <div class="snippet lang-group">
@@ -2473,6 +2599,12 @@ $cache->close();    // shut down cleanly (idempotent; __destruct() also calls it
                </div>
                <div class="api-group" id="api-locks">
                   <h3>Distributed locks</h3>
+
+                  <div class="callout" style="margin-bottom:var(--space-6);">
+                     <p class="eyebrow">TL;DR</p>
+                     <p><strong>Coordinate multiple processes safely.</strong> <code>lock()</code> gives you a mutex that works across processes (not just threads). The timeout is both how long to wait AND the lock's TTL — if your process crashes, the lock auto-releases.</p>
+                  </div>
+
                   <p>Locks are built on the same atomic <code>add()</code> as everything else, so only one holder can have a given lock name at a time, across threads <em>and</em> processes on this host. The timeout does two jobs. It's how long <code>lock()</code> waits to acquire, and it's the lock's own TTL, so a holder that crashes can't wedge the lock forever. Pick a timeout longer than the work takes: if the work runs past it, the lock expires and another worker can take it.</p>
                   <div class="snippet lang-group">
                      <div class="snippet-head">
@@ -2513,6 +2645,12 @@ doCriticalWork()</code></pre>
                </div>
                <div class="api-group" id="api-memoize">
                   <h3>Read-through memoization</h3>
+
+                  <div class="callout" style="margin-bottom:var(--space-6);">
+                     <p class="eyebrow">TL;DR</p>
+                     <p><strong>Cache a function's result automatically.</strong> <code>memoize</code> wraps a function: first call runs it and caches the result, subsequent calls return the cached value until TTL expires. Exceptions are never cached.</p>
+                  </div>
+
                   <div class="snippet lang-group">
                      <div class="snippet-head">
                         <div class="pillrow" role="tablist" aria-label="Language">
@@ -2547,6 +2685,12 @@ def expensive(x):
                </div>
                <div class="api-group" id="api-hashes">
                   <h3>Hashes (JSON fields)</h3>
+
+                  <div class="callout" style="margin-bottom:var(--space-6);">
+                     <p class="eyebrow">TL;DR</p>
+                     <p><strong>Update individual JSON fields atomically.</strong> Like Redis HSET — update one field of a JSON object without reading/writing the whole thing. Two processes can update different fields of the same key simultaneously without losing each other's changes.</p>
+                  </div>
+
                   <p>Read and change single fields of a stored JSON object, the way Redis <code>HSET</code> does. Each write is computed inside SQLite from the row's <em>current</em> value. Two workers can update different fields of one key, or increment the same field, and neither loses the other's change, whether they're threads or separate processes. The obvious <code>get()</code>, modify, <code>set()</code> sequence silently loses updates.</p>
                   <div class="snippet lang-group">
                      <div class="snippet-head">
@@ -2612,11 +2756,28 @@ $cache-&gt;hdel("user:101", "plan");               // 0 -- it wasn't there</code
                </div>
                <div class="api-group" id="api-events">
                   <h3>Local events (notify / watch)</h3>
-                  <div class="callout">
-                     <p class="eyebrow">Read this first</p>
-                     <p>Notifications work between processes on one machine. A process writes an event, and other processes polling the same file pick it up. Nothing crosses a machine boundary: if your subscribers run on different hosts, you need Redis or a message broker. Delivery takes about one poll interval (50&nbsp;ms, or up to about 1&nbsp;s after an idle spell). It's at-least-once, so make your handlers idempotent. This is not Redis Pub/Sub. Events are rows with a monotonic <code>seq</code>, kept for an hour by default, so a restarted subscriber picks up where it left off.</p>
+
+                  <div class="callout" style="margin-bottom:var(--space-6);">
+                     <p class="eyebrow">TL;DR</p>
+                     <p><strong>Notify other processes on the same machine.</strong> <code>notify()</code> publishes an event, <code>watch()</code> subscribes to it. Events are durable (survive restarts), ordered, and resume from where you left off. Single-machine only, ~50ms latency.</p>
                   </div>
-                  <p>The main use is cross-worker cache invalidation:</p>
+
+                  <div class="callout">
+                     <p class="eyebrow">Read this first: the boundaries</p>
+                     <ul style="margin:0; padding-left:1.2em;">
+                        <li><strong>Single host only.</strong> If your subscribers run on different machines, use Redis or a real message broker. Events live in the cache's SQLite file. SQLite locking is unreliable on network filesystems (NFS, SMB, Kubernetes <code>ReadWriteMany</code>), so a cache file shared between hosts is not supported at all.</li>
+                        <li><strong>Polled, not pushed.</strong> Subscribers poll the file. Delivery latency is roughly the poll interval (default 50&nbsp;ms), and up to about 1&nbsp;s for the first event after a quiet period (see <a href="#events-latency">Latency</a>). If you need sub-millisecond delivery, this is the wrong tool.</li>
+                        <li><strong>Durable, at-least-once.</strong> Every event is a committed row with a monotonic sequence number. A subscriber that was down resumes from its last seen sequence instead of missing everything. The flip side: a subscriber that crashes between handling an event and saving its cursor sees that event again. <strong>Your handlers must be idempotent.</strong></li>
+                        <li><strong>Fan-out only.</strong> Every subscriber watching a channel sees every event on it. There are no consumer groups, no exclusive delivery and no acknowledgements.</li>
+                        <li><strong>Opt-in.</strong> A cache that never calls <code>notify</code> or <code>watch</code> creates no <code>events</code> table, starts no polling thread, and has no measurable overhead on <code>get</code>/<code>set</code>.</li>
+                        <li><strong>It is not Redis Pub/Sub.</strong> Some things are better than Pub/Sub (durable, resumable), and some are worse (local, polled, higher latency).</li>
+                     </ul>
+                  </div>
+
+                  <h3 id="events-headline">The headline use case: cross-worker cache invalidation</h3>
+                  <p>Several workers on one host share a cache file: PHP-FPM or Gunicorn workers, or a Spring app plus its background worker. Each also keeps derived state in memory, such as a memo dict or a computed config. When one worker changes the underlying data, the others' in-memory copies are stale.</p>
+
+                  <p>Publish <strong>after</strong> your own database transaction commits. If you publish from inside a transaction that later rolls back, the others will invalidate for a change that never happened — harmless here, but wrong in general.</p>
                   <div class="snippet lang-group">
                      <div class="snippet-head">
                         <div class="pillrow" role="tablist" aria-label="Language">
@@ -2771,7 +2932,447 @@ try {
 }</code></pre>
                      </div>
                   </div>
-                  <p>Retention (<code>event_retention</code>, default 1 hour, plus an optional count cap) sets how long a subscriber can be down without losing events. If you never call <code>notify</code> or <code>watch</code>, no events table is created and no polling thread starts. The full guide, latency numbers and the comparison with Redis are in <a href="https://github.com/lytecache/lytecache/blob/main/docs/notifications.md" target="_blank" rel="noopener">docs/notifications.md</a>.</p>
+                  <h3 id="events-auto-invalidation">Built-in: automatic invalidation events</h3>
+                  <p>Rather than calling <code>notify</code> yourself after every <code>delete</code>, you can have lytecache publish mutations to the reserved <code>__cache__</code> channel. This is off by default and chosen per operation:</p>
+                  <div class="snippet lang-group">
+                     <div class="snippet-head">
+                        <div class="pillrow" role="tablist" aria-label="Language">
+                           <button class="pill lang-btn active" data-lang-btn="python"><i class="lang-glyph lang-glyph-python" aria-hidden="true"></i>Python</button>
+                           <button class="pill lang-btn" data-lang-btn="java"><i class="lang-glyph lang-glyph-java" aria-hidden="true"></i>Java</button>
+                           <button class="pill lang-btn" data-lang-btn="node"><i class="lang-glyph lang-glyph-node" aria-hidden="true"></i>Node.js</button>
+                           <button class="pill lang-btn" data-lang-btn="go"><i class="lang-glyph lang-glyph-go" aria-hidden="true"></i>Go</button>
+                           <button class="pill lang-btn" data-lang-btn="php"><i class="lang-glyph lang-glyph-php" aria-hidden="true"></i>PHP</button>
+                        </div>
+                        <button class="copy-btn" data-copy>Copy</button>
+                     </div>
+                     <div class="snippet-pane is-active" data-lang="python">
+                        <pre><code data-syntax="python">cache = LyteCache(publish_changes={"delete", "flush"})
+
+for event in cache.watch("__cache__"):
+    change = event.payload  # {"op", "namespace", "keys", "count", "truncated"}
+    if change["truncated"]:
+        local_memo.clear()  # a bulk change: refetch by namespace or prefix
+    else:
+        for key in change["keys"]:
+            local_memo.pop(key, None)</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="java">
+                        <pre><code data-syntax="java">// Java
+LyteCache cache = LyteCache.builder()
+    .publishChanges(ChangeOp.DELETE, ChangeOp.FLUSH)
+    .build();
+
+try (Subscription sub = cache.watch("__cache__")) {
+    for (Event e : sub) {
+        Map&lt;String, Object&gt; change = e.payload(Map.class);
+        if ((boolean) change.get("truncated")) {
+            localMemo.clear();  // a bulk change: refetch by namespace or prefix
+        } else {
+            for (Object key : (List&lt;?&gt;) change.get("keys")) {
+                localMemo.remove(key);
+            }
+        }
+    }
+}</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="node">
+                        <pre><code data-syntax="typescript">// Node.js
+const cache = new LyteCache({ publishChanges: ["delete", "flush"] });
+
+using sub = cache.watch("__cache__");
+for await (const event of sub) {
+    const change = event.payload; // { op, namespace, keys, count, truncated }
+    if (change.truncated) {
+        localMemo.clear();  // a bulk change: refetch by namespace or prefix
+    } else {
+        for (const key of change.keys) localMemo.delete(key);
+    }
+}</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="go">
+                        <pre><code data-syntax="go">// Go
+cache, _ := lytecache.New(
+    lytecache.WithPublishChanges(lytecache.OpDelete, lytecache.OpFlush))
+
+sub, _ := cache.Watch([]string{"__cache__"})
+defer sub.Close()
+for ev := range sub.Events() {
+    var change struct {
+        Op         string   `json:"op"`
+        Namespace  string   `json:"namespace"`
+        Keys       []string `json:"keys"`
+        Count      int      `json:"count"`
+        Truncated  bool     `json:"truncated"`
+    }
+    ev.Decode(&amp;change)
+    if change.Truncated {
+        localMemo.Clear()  // a bulk change: refetch by namespace or prefix
+    } else {
+        for _, key := range change.Keys {
+            localMemo.Delete(key)
+        }
+    }
+}</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="php">
+                        <pre><code data-syntax="php">// PHP
+$cache = new LyteCache(publishChanges: ["delete", "flush"]);
+
+foreach ($cache-&gt;watch("__cache__") as $event) {
+    $change = $event-&gt;payload(); // ["op", "namespace", "keys", "count", "truncated"]
+    if ($change["truncated"]) {
+        $localMemo = [];  // a bulk change: refetch by namespace or prefix
+    } else {
+        foreach ($change["keys"] as $key) unset($localMemo[$key]);
+    }
+}</code></pre>
+                     </div>
+                  </div>
+                  <p>This adds one event row written under the write lock <strong>per mutating call</strong> (not per key; see below), so enable only the operations you need. Events on <code>delete</code> and <code>flush</code> are usually enough for invalidation. Publishing every <code>set</code> doubles the writes for single-key sets.</p>
+
+                  <h3 id="events-two-mechanisms">Two different mechanisms for reacting to changes</h3>
+                  <p>Don't confuse these. They have different costs and different latency.</p>
+                  <div class="table-wrap">
+                     <table>
+                        <thead>
+                           <tr><th></th><th><code>on_change(listener)</code></th><th><code>watch("__cache__")</code> with <code>publish_changes</code></th></tr>
+                        </thead>
+                        <tbody>
+                           <tr><td><strong>Reaches</strong></td><td>this process only</td><td>every process on this host</td></tr>
+                           <tr><td><strong>Latency</strong></td><td>effectively zero</td><td>the poll interval (50&nbsp;ms+)</td></tr>
+                           <tr><td><strong>Cost</strong></td><td>none when unused; a queue put when used</td><td>one event row written per mutation, under the write lock</td></tr>
+                           <tr><td><strong>Survives restarts</strong></td><td>no</td><td>yes, within retention</td></tr>
+                           <tr><td><strong>Use for</strong></td><td>invalidating an in-process memo, local metrics, derived in-memory state</td><td>coordinating separate worker processes</td></tr>
+                        </tbody>
+                     </table>
+                  </div>
+                  <div class="snippet lang-group">
+                     <div class="snippet-head">
+                        <div class="pillrow" role="tablist" aria-label="Language">
+                           <button class="pill lang-btn active" data-lang-btn="python"><i class="lang-glyph lang-glyph-python" aria-hidden="true"></i>Python</button>
+                           <button class="pill lang-btn" data-lang-btn="java"><i class="lang-glyph lang-glyph-java" aria-hidden="true"></i>Java</button>
+                           <button class="pill lang-btn" data-lang-btn="node"><i class="lang-glyph lang-glyph-node" aria-hidden="true"></i>Node.js</button>
+                           <button class="pill lang-btn" data-lang-btn="go"><i class="lang-glyph lang-glyph-go" aria-hidden="true"></i>Go</button>
+                           <button class="pill lang-btn" data-lang-btn="php"><i class="lang-glyph lang-glyph-php" aria-hidden="true"></i>PHP</button>
+                        </div>
+                        <button class="copy-btn" data-copy>Copy</button>
+                     </div>
+                     <div class="snippet-pane is-active" data-lang="python">
+                        <pre><code data-syntax="python">unsubscribe = cache.on_change(lambda rec: memo.pop(rec.keys[0], None)
+                              if rec.keys else memo.clear(),
+                              events={"set", "delete", "flush"})</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="java">
+                        <pre><code data-syntax="java">// Java
+Runnable unsubscribe = cache.onChange(rec -&gt; {
+    if (rec.keys() != null) memo.remove(rec.keys().get(0));
+    else memo.clear();
+}, EnumSet.of(ChangeOp.SET, ChangeOp.DELETE, ChangeOp.FLUSH));</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="node">
+                        <pre><code data-syntax="typescript">// Node.js
+const unsubscribe = cache.onChange((rec) =&gt; {
+  if (rec.keys?.length) memo.delete(rec.keys[0]);
+  else memo.clear();
+}, { events: ["set", "delete", "flush"] });</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="go">
+                        <pre><code data-syntax="go">// Go
+unsubscribe, _ := cache.OnChange(func(rec lytecache.ChangeRecord) {
+    if len(rec.Keys) > 0 {
+        delete(memo, rec.Keys[0])
+    } else {
+        clear(memo)
+    }
+}, lytecache.OpSet, lytecache.OpDelete, lytecache.OpFlush)
+defer unsubscribe()</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="php">
+                        <pre><code data-syntax="php">// PHP
+$unsubscribe = $cache-&gt;onChange(function (ChangeRecord $rec) use (&amp;$memo) {
+    if ($rec-&gt;keys) unset($memo[$rec-&gt;keys[0]]);
+    else $memo = [];
+}, ["set", "delete", "flush"]);</code></pre>
+                     </div>
+                  </div>
+                  <p>Listeners are called only after the mutation's transaction commits, on a dispatch thread that holds no cache lock. A slow listener never stalls writers, a throwing listener is logged and skipped, and a listener may write to the cache. A listener whose own writes keep re-triggering listeners is stopped after 8 levels, with a warning.</p>
+
+                  <h3 id="events-bulk">Bulk operations emit one record, not N</h3>
+                  <p>A <code>set_many</code> of 1,000 keys produces <strong>one</strong> change record, for both mechanisms. Per-key records would multiply the writes of the very batching <code>set_many</code> exists to save. The record carries the operation, namespace, count, and the key list up to <code>change_key_cap</code> (default 100). Past the cap, <code>keys</code> is <code>null</code> and <code>truncated</code> is <code>true</code>. <code>flush</code> is always truncated. For a truncated record, invalidate by namespace or key prefix rather than key by key.</p>
+                  <p>Measured cost of each mechanism (Python, <code>set_many</code> of 10,000 keys, median of 7 runs on an Apple-silicon laptop):</p>
+                  <div class="table-wrap">
+                     <table>
+                        <thead><tr><th></th><th>time</th></tr></thead>
+                        <tbody>
+                           <tr><td>no listeners</td><td>37.4&nbsp;ms</td></tr>
+                           <tr><td>one <code>on_change</code> listener</td><td>37.9&nbsp;ms</td></tr>
+                           <tr><td><code>publish_changes={"set"}</code></td><td>42.5&nbsp;ms</td></tr>
+                        </tbody>
+                     </table>
+                  </div>
+
+                  <h3 id="events-api">API reference</h3>
+                  <div class="snippet lang-group">
+                     <div class="snippet-head">
+                        <div class="pillrow" role="tablist" aria-label="Language">
+                           <button class="pill lang-btn active" data-lang-btn="python"><i class="lang-glyph lang-glyph-python" aria-hidden="true"></i>Python</button>
+                           <button class="pill lang-btn" data-lang-btn="java"><i class="lang-glyph lang-glyph-java" aria-hidden="true"></i>Java</button>
+                           <button class="pill lang-btn" data-lang-btn="node"><i class="lang-glyph lang-glyph-node" aria-hidden="true"></i>Node.js</button>
+                           <button class="pill lang-btn" data-lang-btn="go"><i class="lang-glyph lang-glyph-go" aria-hidden="true"></i>Go</button>
+                           <button class="pill lang-btn" data-lang-btn="php"><i class="lang-glyph lang-glyph-php" aria-hidden="true"></i>PHP</button>
+                        </div>
+                        <button class="copy-btn" data-copy>Copy</button>
+                     </div>
+                     <div class="snippet-pane is-active" data-lang="python">
+                        <pre><code data-syntax="python">seq = cache.notify(channel, payload=None)            # -> int, the event's seq
+seqs = cache.notify_many([(channel, payload), ...])  # one transaction
+
+sub = cache.watch(*patterns, from_seq=None, poll_interval=0.05)
+for event in sub: ...            # blocking iteration
+sub.poll(timeout)                # next event or None
+sub.try_next()                   # non-blocking
+sub.close()                      # mandatory, idempotent; or `with cache.watch(...) as sub:`
+
+event.seq, event.channel, event.namespace, event.payload, event.created_at  # created_at: unix ms
+
+cache.save_cursor("worker-b", event.seq)
+cache.watch("jobs", from_seq=cache.load_cursor("worker-b"))</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="java">
+                        <pre><code data-syntax="java">// Java
+long seq = cache.notify("channel", payload);                    // returns the event's seq
+List&lt;Long&gt; seqs = cache.notifyMany(List.of(
+    Map.entry("channel", payload), ...));                       // one transaction
+
+Subscription sub = cache.watch(WatchOptions.defaults()
+    .fromSeq(cursor).pollInterval(Duration.ofMillis(50)),
+    "pattern1", "pattern2*");
+
+for (Event e : sub) { ... }          // blocking iteration
+Event e = sub.poll(Duration.ofMillis(100)); // next event or null
+e = sub.tryNext();                   // non-blocking
+sub.close();                         // mandatory, idempotent; try-with-resources
+
+e.seq(), e.channel(), e.namespace(), e.payload(Map.class), e.createdAt()
+
+cache.saveCursor("worker-b", e.seq());
+cache.watch(WatchOptions.defaults().fromSeq(
+    cache.loadCursor("worker-b")), "jobs");</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="node">
+                        <pre><code data-syntax="typescript">// Node.js
+const seq = cache.notify("channel", payload);                    // returns the event's seq
+const seqs = cache.notifyMany([["channel", payload], ...]);      // one transaction
+
+using sub = cache.watch("pattern1", "pattern2*", {
+  fromSeq: cursor, pollInterval: 50
+});
+
+for await (const event of sub) { ... }           // blocking iteration
+const event = sub.poll(100);                     // next event or undefined
+const event = sub.tryNext();                     // non-blocking
+sub.close();                                     // mandatory, idempotent
+
+event.seq, event.channel, event.namespace, event.payload, event.createdAt
+
+cache.saveCursor("worker-b", event.seq);
+using sub = cache.watch("jobs", { fromSeq: cache.loadCursor("worker-b") });</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="go">
+                        <pre><code data-syntax="go">// Go
+seq, _ := cache.Notify("channel", payload)                       // returns the event's seq
+seqs, _ := cache.NotifyMany([]lytecache.EventPayload{
+    {Channel: "channel", Payload: payload}, ...})                // one transaction
+
+sub, _ := cache.Watch([]string{"pattern1", "pattern2*"},
+    lytecache.FromSeq(cursor), lytecache.PollInterval(50*time.Millisecond))
+
+for ev := range sub.Events() { ... }     // blocking iteration
+ev, _ := sub.Poll(100 * time.Millisecond) // next event or nil
+ev, _ = sub.TryNext()                    // non-blocking
+sub.Close()                               // mandatory, idempotent
+
+ev.Seq, ev.Channel, ev.Namespace, ev.Payload, ev.CreatedAt
+
+cache.SaveCursor("worker-b", ev.Seq)
+sub, _ = cache.Watch([]string{"jobs"}, lytecache.FromSeq(
+    cache.LoadCursor("worker-b")))</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="php">
+                        <pre><code data-syntax="php">// PHP
+$seq = $cache-&gt;notify("channel", $payload);                    // returns the event's seq
+$seqs = $cache-&gt;notifyMany([["channel", $payload], ...]);      // one transaction
+
+foreach ($cache-&gt;watch("pattern1", "pattern2*", fromSeq: $cursor, pollInterval: 0.05) as $event) {
+    // blocking iteration
+}
+// no poll()/tryNext() in PHP; use the foreach
+$cache-&gt;close(); // mandatory, idempotent
+
+$event-&gt;seq, $event-&gt;channel, $event-&gt;namespace, $event-&gt;payload(), $event-&gt;createdAt
+
+$cache-&gt;saveCursor("worker-b", $event-&gt;seq);
+foreach ($cache-&gt;watch("jobs", fromSeq: $cache-&gt;loadCursor("worker-b")) as $event) { ... }</code></pre>
+                     </div>
+                  </div>
+
+                  <ul>
+                     <li><strong>Channels.</strong> Exact names, or a trailing <code>*</code> for a prefix: <code>"cache:invalidate:*"</code>. <code>"*"</code> alone matches everything. Nothing else is special. Published channel names may not contain <code>*</code> or start with <code>__</code>.</li>
+                     <li><strong>Payloads</strong> use exactly the same encoding as cached values, so an event published from Python is readable from Java, Node, Go and PHP.</li>
+                     <li><strong>Namespaces.</strong> A subscription sees events published in its own cache's namespace.</li>
+                     <li><strong><code>from_seq</code>.</strong> <code>None</code> means only events published from now on. <code>N</code> resumes after seq <code>N</code>. <code>0</code> replays everything still retained.</li>
+                     <li><strong>Ordering</strong> is total per file, by <code>seq</code>, across all channels.</li>
+                  </ul>
+
+                  <h3 id="events-resume">Durable resume</h3>
+                  <p>Persist the seq of the last event you <em>finished</em> handling, and start from it next time:</p>
+                  <div class="snippet lang-group">
+                     <div class="snippet-head">
+                        <div class="pillrow" role="tablist" aria-label="Language">
+                           <button class="pill lang-btn active" data-lang-btn="python"><i class="lang-glyph lang-glyph-python" aria-hidden="true"></i>Python</button>
+                           <button class="pill lang-btn" data-lang-btn="java"><i class="lang-glyph lang-glyph-java" aria-hidden="true"></i>Java</button>
+                           <button class="pill lang-btn" data-lang-btn="node"><i class="lang-glyph lang-glyph-node" aria-hidden="true"></i>Node.js</button>
+                           <button class="pill lang-btn" data-lang-btn="go"><i class="lang-glyph lang-glyph-go" aria-hidden="true"></i>Go</button>
+                           <button class="pill lang-btn" data-lang-btn="php"><i class="lang-glyph lang-glyph-php" aria-hidden="true"></i>PHP</button>
+                        </div>
+                        <button class="copy-btn" data-copy>Copy</button>
+                     </div>
+                     <div class="snippet-pane is-active" data-lang="python">
+                        <pre><code data-syntax="python">from lytecache import GapError
+
+try:
+    with cache.watch("jobs", from_seq=cache.load_cursor("worker-b")) as sub:
+        for event in sub:
+            handle(event)                            # must be idempotent
+            cache.save_cursor("worker-b", event.seq)
+except GapError as err:                            # events past retention are gone
+    resync()
+    cache.save_cursor("worker-b", err.resume_seq)  # accept the loss explicitly</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="java">
+                        <pre><code data-syntax="java">OptionalLong cursor = cache.loadCursor("worker-b");
+WatchOptions opts = cursor.isPresent()
+    ? WatchOptions.defaults().fromSeq(cursor.getAsLong())
+    : WatchOptions.defaults();
+try (Subscription sub = cache.watch(opts, "jobs")) {
+    for (Event e : sub) {
+        handle(e);                                   // must be idempotent
+        cache.saveCursor("worker-b", e.seq());
+    }
+} catch (GapException err) {                         // events past retention are gone
+    resync();
+    cache.saveCursor("worker-b", err.resumeSeq());   // accept the loss explicitly
+}</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="node">
+                        <pre><code data-syntax="typescript">import { GapError } from "lytecache";
+
+try {
+  using sub = cache.watch("jobs", { fromSeq: cache.loadCursor("worker-b") });
+  for await (const event of sub) {
+    handle(event);                                 // must be idempotent
+    cache.saveCursor("worker-b", event.seq);
+  }
+} catch (err) {
+  if (!(err instanceof GapError)) throw err;       // events past retention are gone
+  resync();
+  cache.saveCursor("worker-b", err.resumeSeq);     // accept the loss explicitly
+}</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="go">
+                        <pre><code data-syntax="go">var opts []lytecache.WatchOption
+if seq, ok, _ := cache.LoadCursor("worker-b"); ok {
+    opts = append(opts, lytecache.FromSeq(seq))
+}
+sub, err := cache.Watch([]string{"jobs"}, opts...)
+defer sub.Close()
+for ev := range sub.Events() {
+    handle(ev)                                     // must be idempotent
+    cache.SaveCursor("worker-b", ev.Seq)
+}
+var gap *lytecache.GapError
+if errors.As(sub.Err(), &amp;gap) {                    // events past retention are gone
+    resync()
+    cache.SaveCursor("worker-b", gap.ResumeSeq)    // accept the loss explicitly
+}</code></pre>
+                     </div>
+                     <div class="snippet-pane" data-lang="php">
+                        <pre><code data-syntax="php">use Lytecache\Exceptions\GapException;
+
+try {
+    foreach ($cache-&gt;watch("jobs", fromSeq: $cache-&gt;loadCursor("worker-b")) as $event) {
+        handle($event);                                // must be idempotent
+        $cache-&gt;saveCursor("worker-b", $event-&gt;seq);
+    }
+} catch (GapException $err) {                          // events past retention are gone
+    resync();
+    $cache-&gt;saveCursor("worker-b", $err-&gt;resumeSeq);   // accept the loss explicitly
+}</code></pre>
+                     </div>
+                  </div>
+                  <p>Each <code>save_cursor</code> is a write. On a busy stream, save every N events and accept that up to N may be redelivered after a crash.</p>
+
+                  <h3 id="events-retention">Retention and gaps</h3>
+                  <p>Events are deleted by the maintenance sweeper:</p>
+                  <ul>
+                     <li>by age: <code>event_retention</code>, default 3600 seconds;</li>
+                     <li>optionally by count: <code>event_max_count</code>, which keeps the newest N.</li>
+                  </ul>
+                  <p>An event past retention is gone <strong>whether or not anyone consumed it</strong>. A subscriber offline for longer than the retention window loses the events published in between. <strong>Retention is the knob for how much downtime you can tolerate.</strong></p>
+                  <p>Losing events is never silent. A subscriber whose cursor is older than the oldest retained event gets a <code>GapError</code> on its first read, instead of being quietly resumed at the wrong place. So does one that falls that far behind while running. The error carries <code>requested_seq</code>, <code>oldest_seq</code> and <code>resume_seq</code>. To accept the loss and carry on, typically after a full resync of whatever state the events were keeping fresh, watch again from <code>err.resume_seq</code>. <code>from_seq=0</code> never raises a gap: it explicitly means "whatever is still there".</p>
+
+                  <h3 id="events-latency">Latency</h3>
+                  <ul>
+                     <li><strong>While events flow:</strong> each subscriber polls every <code>poll_interval</code> (default 50&nbsp;ms), so delivery takes between 0 and 50&nbsp;ms, plus the time to handle anything queued ahead.</li>
+                     <li><strong>When idle, adaptive backoff:</strong> after each empty poll the wait doubles, 50 → 100 → 200 → … → 1&nbsp;s, and snaps back to 50&nbsp;ms on the first new event. This stops an idle cache from doing 20 reads a second forever. The cost is that the <em>first</em> event after a quiet spell can take up to the current backoff, at most about 1&nbsp;s.</li>
+                     <li><strong>Same process:</strong> a <code>notify</code> from the same cache instance wakes its own subscriptions immediately. This is an optimization only, and other processes still poll.</li>
+                  </ul>
+                  <p>Measured on an Apple-silicon laptop (Python, default 50&nbsp;ms poll interval, publisher in a separate process, events 70–150&nbsp;ms apart):</p>
+                  <div class="table-wrap">
+                     <table>
+                        <thead><tr><th></th><th>p50</th><th>p95</th><th>max</th></tr></thead>
+                        <tbody>
+                           <tr><td>cross-process, notify → received</td><td>49.9&nbsp;ms</td><td>105.7&nbsp;ms</td><td>200.5&nbsp;ms</td></tr>
+                           <tr><td>same process, notify → received</td><td>0.59&nbsp;ms</td><td>15.9&nbsp;ms</td><td></td></tr>
+                           <tr><td>idle subscriber</td><td colspan="3">1.0 poll/s, 0.044&nbsp;% of one CPU core</td></tr>
+                        </tbody>
+                     </table>
+                  </div>
+
+                  <h3 id="events-contention">Write contention</h3>
+                  <p><code>notify</code> takes the same SQLite writer lock as <code>set</code>. A high-rate event stream therefore slows cache writes, as any other writes would. When you publish many events at once, use <code>notify_many</code>, which writes them all in one transaction. Subscriptions never take the write lock: each one polls on its own read-only connection.</p>
+
+                  <h3 id="events-vs-redis">Compared with Redis</h3>
+                  <div class="table-wrap">
+                     <table>
+                        <thead><tr><th></th><th>lytecache <code>notify</code>/<code>watch</code></th><th>Redis Pub/Sub</th><th>Redis Streams</th></tr></thead>
+                        <tbody>
+                           <tr><td><strong>Reach</strong></td><td>one host</td><td>network</td><td>network</td></tr>
+                           <tr><td><strong>Delivery</strong></td><td>polled (≈ poll interval)</td><td>pushed (sub-ms)</td><td>pushed or polled</td></tr>
+                           <tr><td><strong>Durable</strong></td><td>yes, within retention</td><td>no, fire-and-forget</td><td>yes</td></tr>
+                           <tr><td><strong>Resume after downtime</strong></td><td>yes, from a stored seq</td><td>no, missed messages are gone</td><td>yes</td></tr>
+                           <tr><td><strong>Gap detection</strong></td><td>explicit <code>GapError</code></td><td>n/a</td><td>trimmed IDs</td></tr>
+                           <tr><td><strong>Consumer groups / exclusive delivery</strong></td><td>no</td><td>no</td><td>yes</td></tr>
+                           <tr><td><strong>Infrastructure</strong></td><td>none (the cache file)</td><td>a Redis server</td><td>a Redis server</td></tr>
+                        </tbody>
+                     </table>
+                  </div>
+                  <p>The one place this design beats Redis Pub/Sub is that events are durable and resumable. Redis Streams has that too, along with network reach and consumer groups, which this lacks. If you need any of those, use Redis.</p>
+
+                  <h3 id="events-cli">From the shell</h3>
+                  <div class="snippet">
+                     <div class="snippet-head">
+                        <span class="install-label">Terminal</span>
+                        <button class="copy-btn" data-copy>Copy</button>
+                     </div>
+                     <pre><code data-syntax="bash">lytecache notify invalidate '{"key":"balance:42"}'   # publish (payload parsed as JSON if valid)
+lytecache watch 'invalidate*' --from-seq 120         # tail live, one JSON line per event
+lytecache events --limit 50                          # recent retained events: seq, channel, age, size</code></pre>
+                  </div>
+                  <p>The web UI's <strong>Events</strong> tab shows a live tail and retention stats for each database. It is read-only and cannot publish events, consistent with the UI's delete-only mutation policy.</p>
+
+                  <h3 id="events-on-disk">On disk</h3>
+                  <p>Events live in an <code>events</code> table created the first time <code>notify</code> or <code>watch</code> is used. The file keeps <code>schema_version = 1</code>, so libraries released before events existed still open it for ordinary cache use. See <a href="https://github.com/lytecache/lytecache/blob/main/SPEC.md#events-local-notification-notify--watch" target="_blank" rel="noopener">SPEC.md#events</a> for the exact table, polling query, delivery semantics and gap rule that every implementation follows.</p>
                </div>
                <div class="api-group" id="api-on-change">
                   <h3>Change listeners</h3>
@@ -3396,6 +3997,7 @@ lytecache service status</code></pre>
                <a href="https://github.com/lytecache/lytecache" target="_blank" rel="noopener">GitHub</a>
                <a href="#quickstart">Quickstart</a>
                <a href="#api-reference">API reference</a>
+               <a href="https://github.com/lytecache/lytecache/edit/main/docs/index.html" target="_blank" rel="noopener" style="margin-left:auto; font-size:.85rem;">Edit this page</a>
             </div>
             <div class="footer-links footer-packages" aria-label="Packages">
                <span class="install-label">Packages</span>
@@ -3411,6 +4013,12 @@ lytecache service status</code></pre>
       <script>
          (function(){
            "use strict";
+
+           /* ---------- version constant (runs before highlighter) ---------- */
+           var DOC_VERSION = "0.2.0";
+           document.querySelectorAll("#docVersion").forEach(function(el){
+             el.textContent = DOC_VERSION;
+           });
 
            // Populated by the terminal-demo section below, once it's set up; lets the
            // language toggle (defined later in this file) jump the demo to match whichever
@@ -3855,6 +4463,165 @@ lytecache service status</code></pre>
              }
            }
          })();
+
+           /* ---------- client-side search ---------- */
+           var searchIndex = [];
+           var searchInput = document.getElementById("docSearch");
+           var searchResults = document.getElementById("searchResults");
+           var highlightedIndex = -1;
+
+           // Build search index from:
+           // 1. Main section headings: h2 inside section[id] (the primary section titles)
+           // 2. Sub-headings: h3/h4 with their own IDs (subsection titles)
+
+           // First, index main sections
+           document.querySelectorAll("section[id]").forEach(function(section){
+             var h2 = section.querySelector("h2");
+             if (!h2) return;
+             var text = h2.textContent.trim();
+             if (!text) return;
+             var sectionTitle = text;
+             // Use the section's lead paragraph as summary
+             var summary = "";
+             var firstP = section.querySelector(".lead, p:not(.eyebrow):not(.install-label)");
+             if (firstP) summary = firstP.textContent.trim().slice(0, 300);
+             searchIndex.push({
+               title: text,
+               summary: summary,
+               section: sectionTitle,
+               id: section.id,
+               sectionId: section.id
+             });
+           });
+
+           // Then, index sub-headings (h3/h4 with IDs)
+           document.querySelectorAll("section h3[id], section h4[id]").forEach(function(el){
+             var text = el.textContent.trim();
+             if (!text) return;
+             var section = el.closest("section");
+             var sectionId = section ? section.id : el.id;
+             var sectionTitle = section ? section.querySelector("h2")?.textContent?.trim() : "";
+             // For sub-headings, find first paragraph AFTER the heading
+             var summary = "";
+             var node = el.nextElementSibling;
+             while (node && !node.matches("p, .snippet, .callout, .table-wrap, .feature-grid, .steps, .fit-grid, .lang-badges, .hero-ctas, .install-tabs")) {
+               node = node.nextElementSibling;
+             }
+             if (node && node.matches("p")) {
+               summary = node.textContent.trim().slice(0, 300);
+             }
+             searchIndex.push({
+               title: text,
+               summary: summary,
+               section: sectionTitle,
+               id: el.id,
+               sectionId: sectionId
+             });
+           });
+
+           function escapeHtml(s){
+             return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+           }
+
+           function highlightMatch(text, query){
+             if (!query) return escapeHtml(text);
+             var parts = query.toLowerCase().split(/\s+/).filter(Boolean);
+             var escaped = escapeHtml(text);
+             parts.forEach(function(term){
+               var regex = new RegExp("(" + term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + ")", "gi");
+               escaped = escaped.replace(regex, "<mark>$1</mark>");
+             });
+             return escaped;
+           }
+
+           function search(query){
+             if (!query || query.length < 2) return [];
+             var q = query.toLowerCase();
+             return searchIndex.filter(function(item){
+               return item.title.toLowerCase().includes(q) ||
+                      (item.summary && item.summary.toLowerCase().includes(q)) ||
+                      (item.section && item.section.toLowerCase().includes(q));
+             }).slice(0, 8);
+           }
+
+           function renderResults(results){
+             if (results.length === 0){
+               searchResults.innerHTML = '<div class="search-empty">No matches for "' + escapeHtml(searchInput.value) + '"</div>';
+               return;
+             }
+             searchResults.innerHTML = results.map(function(item, idx){
+               return '<a class="search-result-item" href="#' + item.id + '" data-index="' + idx + '">' +
+                 (item.section ? '<span class="result-section">' + escapeHtml(item.section) + '</span>' : '') +
+                 '<span class="result-title">' + highlightMatch(item.title, searchInput.value) + '</span>' +
+                 '</a>';
+             }).join("");
+           }
+
+           function highlightResult(idx){
+             var items = searchResults.querySelectorAll(".search-result-item");
+             items.forEach(function(item, i){
+               item.classList.toggle("highlighted", i === idx);
+             });
+           }
+
+           if (searchInput){
+             var debounceTimer = null;
+             searchInput.addEventListener("input", function(){
+               clearTimeout(debounceTimer);
+               debounceTimer = setTimeout(function(){
+                 var results = search(searchInput.value.trim());
+                 renderResults(results);
+                 highlightedIndex = -1;
+                 searchResults.hidden = results.length === 0 && !searchInput.value.trim();
+               }, 100);
+             });
+
+             searchInput.addEventListener("focus", function(){
+               if (searchInput.value.trim().length >= 2){
+                 var results = search(searchInput.value.trim());
+                 renderResults(results);
+                 searchResults.hidden = results.length === 0;
+               }
+             });
+
+             document.addEventListener("click", function(e){
+               if (!searchInput.contains(e.target) && !searchResults.contains(e.target)){
+                 searchResults.hidden = true;
+               }
+             });
+
+             searchInput.addEventListener("keydown", function(e){
+               var items = searchResults.querySelectorAll(".search-result-item");
+               if (!items.length) return;
+               if (e.key === "ArrowDown"){
+                 e.preventDefault();
+                 highlightedIndex = Math.min(highlightedIndex + 1, items.length - 1);
+                 highlightResult(highlightedIndex);
+                 items[highlightedIndex]?.scrollIntoView({block: "nearest"});
+               } else if (e.key === "ArrowUp"){
+                 e.preventDefault();
+                 highlightedIndex = Math.max(highlightedIndex - 1, 0);
+                 highlightResult(highlightedIndex);
+                 items[highlightedIndex]?.scrollIntoView({block: "nearest"});
+               } else if (e.key === "Enter" && highlightedIndex >= 0){
+                 e.preventDefault();
+                 items[highlightedIndex]?.click();
+                 searchResults.hidden = true;
+                 searchInput.blur();
+               } else if (e.key === "Escape"){
+                 searchResults.hidden = true;
+                 searchInput.blur();
+               }
+             });
+
+             searchResults.addEventListener("click", function(e){
+               var item = e.target.closest(".search-result-item");
+               if (item){
+                 searchResults.hidden = true;
+                 searchInput.blur();
+               }
+             });
+           }
       </script>
    </body>
 </html>
