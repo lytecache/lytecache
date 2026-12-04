@@ -117,7 +117,7 @@ final class JsonObject
     public static function parse(string $text): array
     {
         json_decode($text, flags: JSON_THROW_ON_ERROR); // validates
-        $t = trim($text);
+        $t = trim($text, " \n\r\t\v\x00");
         $root = match ($t[0]) {
             '{' => 'object',
             '[' => 'array',
@@ -181,7 +181,7 @@ final class JsonObject
                 $i++;
             }
 
-            return trim(substr($t, $start, $i - $start));
+            return trim(substr($t, $start, $i - $start), " \n\r\t\v\x00");
         };
 
         $skipWs();

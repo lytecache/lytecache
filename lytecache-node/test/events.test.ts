@@ -219,6 +219,9 @@ describe("notify / watch", () => {
     const err = await s.next(2000).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(GapError);
     const gap = err as GapError;
+    // seq numbers are 1-indexed (SQLite AUTOINCREMENT). old[3]=4, fresh=11.
+    // After sweep, the oldest retained seq is fresh (11), so oldestSeq = 11.
+    // GapError.resumeSeq = oldestSeq - 1 = 10 (the last known-good seq before the gap).
     expect([gap.requestedSeq, gap.oldestSeq, gap.resumeSeq]).toEqual([old[3], fresh, fresh - 1]);
     expect(s.isClosed).toBe(true);
     const ok = watch(c, "c", { fromSeq: gap.resumeSeq });
@@ -249,8 +252,9 @@ describe("notify / watch", () => {
 
   it("creates no events table and no timers until used; close stops everything", async () => {
     const path = tempDbPath();
+    // Disable the default sweeper so it doesn't create a timer
     const timersBefore = process.getActiveResourcesInfo().filter((r) => r === "Timeout").length;
-    const c = cache(path);
+    const c = cache(path, { sweepInterval: null });
     for (let i = 0; i < 20; i++) c.set(`k${i}`, i);
     c.delete("k1");
     c.flush();

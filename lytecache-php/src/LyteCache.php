@@ -1750,7 +1750,7 @@ final class LyteCache
         $kind = $integer ? 'an integer' : 'a number';
         if (! $this->nativeFor($field)) {
             return (string) $this->rmwHash($key, $ttl, true, static function (JsonObject $doc) use ($field, $amount, $integer, $kind, $key): array {
-                $raw = trim($doc->get($field) ?? '0');
+                $raw = trim($doc->get($field) ?? '0', " \n\r\t\v\x00");
                 if ($integer) {
                     if (preg_match('/^-?\d+$/', $raw) !== 1) {
                         throw new NotNumericException("lytecache: hash field \"{$field}\" of key \"{$key}\" is not {$kind}");

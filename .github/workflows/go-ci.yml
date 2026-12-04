@@ -53,7 +53,7 @@ jobs:
           # lower than the targeted Go version"). .golangci.yml already targets the v2
           # config schema, so v9 + an explicit v2.x version (per golangci-lint-action's
           # own docs) is what actually matches the intended tool version.
-          version: v2.12
+          version: v2.14
 
       - name: go test -race
         run: go test -race -v ./...
