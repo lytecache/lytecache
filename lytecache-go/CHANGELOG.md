@@ -25,7 +25,7 @@ All notable changes to this project are documented in this file.
   admin method that inserts or rewrites an event.
 - Errors `ErrOverflow`, `ErrGap`, `ErrSubscriptionClosed`, `ErrInvalidArgument`.
 
-## [0.3.0] - 2026-08-07
+## [0.4.0] - 2026-12-04
 
 - `Cache.Namespaces()`: enumerates every namespace present in a database file (key count, size on
   disk, expired-but-not-yet-swept count per namespace), regardless of which namespace the `Cache`
