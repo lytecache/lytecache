@@ -29,19 +29,22 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Setup Visual Studio (Windows)
+      - name: Upgrade node-gyp (Windows)
         if: runner.os == 'Windows'
-        uses: microsoft/setup-msbuild@v2
-        with:
-          vs-version: '17'
-        env:
-          GYP_MSVS_VERSION: '2022'
+        # windows-latest ships Visual Studio 18 (2026), which the node-gyp
+        # bundled with Node 20/22 cannot detect ("unknown version undefined").
+        # node-gyp >= 11.2 knows it; installing the latest globally makes npm's
+        # own install scripts for native addons (better-sqlite3) use it.
+        run: npm install -g node-gyp@latest
 
       - name: Install dependencies
         run: npm ci
 
       - name: Rebuild native bindings (better-sqlite3)
         run: npm rebuild better-sqlite3
+        # belt-and-braces: npm ci runs better-sqlite3's install script already;
+        # this step turns a silently-skipped prebuild into a loud failure.
+        continue-on-error: false
 
       - name: Type-check
         run: npm run typecheck

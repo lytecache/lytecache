@@ -42,6 +42,9 @@ jobs:
       - name: Rebuild native bindings (better-sqlite3)
         run: npm rebuild better-sqlite3
 
+      - name: Rebuild native bindings (better-sqlite3)
+        run: npm rebuild better-sqlite3
+
       - name: Type-check, lint, build, test
         run: |
           npm run typecheck
