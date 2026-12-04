@@ -19,7 +19,7 @@ jobs:
         # better-sqlite3 is a native module, so the OS matrix matters here -- it's not just a
         # question of Node version compatibility, but of prebuilt binary availability per platform.
         os: [ubuntu-latest, windows-latest, macos-latest]
-        node-version: ["18", "20", "22"]
+        node-version: ["20", "22", "24"]
 
     steps:
       - uses: actions/checkout@v4

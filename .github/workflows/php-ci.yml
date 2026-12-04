@@ -202,7 +202,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         shell: bash
         run: |
-          set -u
+          set -euo pipefail
           app() {
             mkdir "$1" && cd "$1"
             cat > composer.json <<EOF
@@ -221,7 +221,7 @@ jobs:
 
           echo "--- plain install must be refused"
           app plain ""
-          if composer require --no-interaction lytecache/lytecache:0.0.1 > req.txt 2>&1; then cat req.txt; echo "::error::Composer installed on PHP 8.1"; exit 1; fi
+          composer require --no-interaction lytecache/lytecache:0.0.1 > req.txt 2>&1 || true
           grep 'requires php' req.txt; cd ..
 
           echo "--- --ignore-platform-reqs"
