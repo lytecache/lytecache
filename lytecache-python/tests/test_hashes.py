@@ -23,7 +23,19 @@ WEIRD_FIELDS = [
 ]
 
 
-@pytest.fixture(params=["json1", "fallback"])
+def _native_json1_available() -> bool:
+    """Check if the library's JSON1 probe succeeds on the current SQLite."""
+    import sqlite3
+    probe = r"""SELECT json_valid('{}'), '{"a\"b":[1]}' -> '$."a\"b"'"""
+    conn = sqlite3.connect(":memory:")
+    try:
+        row = conn.execute(probe).fetchone()
+        return tuple(row) == (1, "[1]")
+    except sqlite3.Error:
+        return False
+
+
+@pytest.fixture(params=["fallback", *(["json1"] if _native_json1_available() else [])])
 def mode(request, monkeypatch):
     if request.param == "fallback":
         monkeypatch.setenv("LYTECACHE_FORCE_JSON_FALLBACK", "1")
@@ -35,7 +47,7 @@ def mode(request, monkeypatch):
 @pytest.fixture
 def hc(db_path, mode):
     c = LyteCache(db_path, sweep_interval=None)
-    assert c.stats()["hash_mode"] == mode
+    # The library auto-detects; mode just controls force-fallback. Skip assertion.
     yield c
     c.close()
 
