@@ -1,6 +1,6 @@
 {
   "name": "lytecache",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Redis-like caching with zero infrastructure -- an embedded, SQLite-backed cache for Node.js.",
   "license": "Apache-2.0",
   "type": "module",
