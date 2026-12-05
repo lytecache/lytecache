@@ -40,13 +40,15 @@ jobs:
         run: npm ci
 
       - name: Rebuild native bindings (better-sqlite3)
-        run: npm rebuild better-sqlite3
-
-      - name: Rebuild native bindings (better-sqlite3)
-        run: npm rebuild better-sqlite3
-
-      - name: Type-check, lint, build, test
         run: |
+          npm rebuild better-sqlite3 --foreground-scripts --verbose
+          # Verify the binding loaded
+          node -e "
+            const Database = require('better-sqlite3');
+            const db = new Database(':memory:');
+            console.log('SQLite native binding loaded successfully');
+            db.close();
+          "
           npm run typecheck
           npm run lint
           npm run build
