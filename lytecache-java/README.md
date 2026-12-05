@@ -21,7 +21,7 @@ LyteCache is an embedded, production-grade caching library for Java applications
 ### Gradle
 
 ```gradle
-implementation 'io.github.lytecache:lytecache:0.2.0'
+implementation 'io.github.lytecache:lytecache:0.3.0'
 ```
 
 ### Maven
@@ -30,7 +30,7 @@ implementation 'io.github.lytecache:lytecache:0.2.0'
 <dependency>
     <groupId>io.github.lytecache</groupId>
     <artifactId>lytecache</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
 </dependency>
 ```
 
