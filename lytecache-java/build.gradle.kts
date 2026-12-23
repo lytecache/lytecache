@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "io.github.lytecache"
-version = "0.3.0"
+version = "0.3.1"
 
 repositories {
     mavenCentral()
@@ -23,8 +23,8 @@ java {
 dependencies {
     // Runtime dependencies (exactly as spec'd)
     api("org.xerial:sqlite-jdbc:3.53.4.0")
-    api("com.fasterxml.jackson.core:jackson-databind:2.16.1")
-    api("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.16.1")
+    api("com.fasterxml.jackson.core:jackson-databind:2.18.13")
+    api("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.13")
 
     // Test dependencies
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.1")

@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.1] - Unreleased
+
+### Security
+
+- `com.fasterxml.jackson.core:jackson-databind` and
+  `com.fasterxml.jackson.datatype:jackson-datatype-jsr310` 2.16.1 → 2.18.13, which also
+  moves `jackson-core` and `jackson-annotations` to 2.18.13. This fixes 17 published CVEs
+  in Jackson 2.16.1, including CVE-2026-110879 (CVSS 9.8, `PolymorphicTypeValidator`
+  bypass allowing arbitrary class instantiation), other polymorphic-typing and annotation
+  bypasses, SSRF via eager DNS resolution in `InetAddress`/`InetSocketAddress`
+  deserialization, and several parser denial-of-service issues. No API changes.
+
+## [0.3.0] - 2026-12-05
+
 ### Added
 
 - Hash operations on JSON object values: `hset`, `hsetnx`, `hsetMany`, `hget` (natural and
